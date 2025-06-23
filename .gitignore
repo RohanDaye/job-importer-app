@@ -1,0 +1,14 @@
+# Node.js
+node_modules/
+.env
+dist/
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Others
+*.log
+*.sqlite
+*.zip
