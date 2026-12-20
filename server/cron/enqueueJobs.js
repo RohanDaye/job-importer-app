@@ -15,7 +15,7 @@ const feedURLs = [
 
 const run = async () => {
   for (let url of feedURLs) {
-    const fileName = `imported-${Date.now()}`;
+    const fileName = url;
 
     try {
       const jobs = await fetchJobFeed(url);

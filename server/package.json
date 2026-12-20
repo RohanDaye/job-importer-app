@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "worker": "node jobs/importJob.js"
+    "worker": "node queues/worker.js"
   },
   "dependencies": {
     "axios": "^1.6.8",

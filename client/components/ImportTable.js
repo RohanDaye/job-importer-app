@@ -16,18 +16,26 @@ const ImportTable = ({ logs }) => {
         </tr>
       </thead>
       <tbody>
-        {logs.map((log, index) => (
-          <tr key={index} style={{ textAlign: 'center', borderBottom: '1px solid #ddd' }}>
-            <td style={tdStyle}>{new Date(log.timestamp).toLocaleString()}</td>
-            <td style={tdStyle}>
-              <a href={log.fileName} target="_blank" rel="noreferrer">{log.fileName}</a>
-            </td>
-            <td style={tdStyle}>{log.totalFetched}</td>
-            <td style={tdStyle}>{log.newJobs}</td>
-            <td style={tdStyle}>{log.updatedJobs}</td>
-            <td style={tdStyle}>{log.failedJobs?.length || 0}</td>
-          </tr>
-        ))}
+        {logs.map((log, index) => {
+          const dateValue = log.importDateTime || log.timestamp;
+          const isUrl = typeof log.fileName === 'string' && /^https?:\/\//i.test(log.fileName);
+          return (
+            <tr key={log._id || index} style={{ textAlign: 'center', borderBottom: '1px solid #ddd' }}>
+              <td style={tdStyle}>{dateValue ? new Date(dateValue).toLocaleString() : 'N/A'}</td>
+              <td style={tdStyle}>
+                {isUrl ? (
+                  <a href={log.fileName} target="_blank" rel="noreferrer">{log.fileName}</a>
+                ) : (
+                  log.fileName
+                )}
+              </td>
+              <td style={tdStyle}>{log.totalFetched}</td>
+              <td style={tdStyle}>{log.newJobs}</td>
+              <td style={tdStyle}>{log.updatedJobs}</td>
+              <td style={tdStyle}>{log.failedJobs?.length || 0}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
