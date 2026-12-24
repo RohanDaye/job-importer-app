@@ -1,10 +1,17 @@
+require('dotenv').config();
 const { Worker } = require('bullmq');
-const mongoose = require('mongoose');
 const Job = require('../models/Job');
 const ImportLog = require('../models/ImportLog');
 const connectDB = require('../config/db');
 
 connectDB(); // MongoDB connection
+
+const connection = {
+  host: process.env.REDIS_HOST || '127.0.0.1',
+  port: Number(process.env.REDIS_PORT) || 6379,
+};
+if (process.env.REDIS_USER) connection.username = process.env.REDIS_USER;
+if (process.env.REDIS_PASSWORD) connection.password = process.env.REDIS_PASSWORD;
 
 const worker = new Worker(
   'job-queue',
@@ -17,16 +24,24 @@ const worker = new Worker(
     const failedJobs = [];
 
     for (const jobData of jobs) {
+      const link = typeof jobData.link === 'string' ? jobData.link : jobData.guid?._ || jobData.guid;
       try {
-        // Check if job with same link already exists
-        const existing = await Job.findOne({ link: jobData.link });
+        if (!link) {
+          throw new Error('Missing job link/guid');
+        }
+
+        const existing = await Job.findOne({ link });
 
         if (existing) {
-          await Job.updateOne({ link: jobData.link }, jobData);
+          await Job.updateOne(
+            { link },
+            { $set: { link, title: jobData.title, raw: jobData, updatedAt: new Date() } }
+          );
           updatedCount++;
         } else {
           await Job.create({
-            ...jobData,
+            link,
+            title: jobData.title,
             raw: jobData, // <- include original as raw
           });
           newCount++;
@@ -34,7 +49,7 @@ const worker = new Worker(
       } catch (err) {
         failedCount++;
         failedJobs.push({
-          job: jobData.title || 'Unknown',
+          jobId: link || jobData.title || 'Unknown',
           reason: err.message,
         });
         console.error("⚠️ Job failed to insert:", err.message);
@@ -46,6 +61,7 @@ const worker = new Worker(
       fileName,
       importDateTime: new Date(),
       totalFetched: jobs.length,
+      totalImported: newCount + updatedCount,
       newJobs: newCount,
       updatedJobs: updatedCount,
       failedJobs,
@@ -56,14 +72,8 @@ const worker = new Worker(
     );
   },
   {
-    connection: {
-      host: process.env.REDIS_HOST,
-      port: Number(process.env.REDIS_PORT),
-      username: process.env.REDIS_USER,
-      password: process.env.REDIS_PASSWORD,
-    },
-        lockDuration: 600000, // 10 minutes lock duration (default is 30s)
-
+    connection,
+    lockDuration: 600000, // 10 minutes lock duration (default is 30s)
   }
 );
 
